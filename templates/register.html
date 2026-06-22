@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRShield AI — Create Account</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body class="auth-body">
+
+<div class="auth-wrapper">
+
+  <!-- Brand -->
+  <div class="auth-brand">
+    <i class="fa-solid fa-shield-halved"></i>
+    <span>QRShield <span class="ai-badge">AI</span></span>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-header">
+      <h2>Create Account</h2>
+      <p>Join QRShield AI to protect yourself from malicious QR codes</p>
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <i class="fa-solid {% if category == 'success' %}fa-circle-check{% elif category == 'error' %}fa-circle-xmark{% else %}fa-circle-info{% endif %}"></i>
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="/register" class="auth-form">
+
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <div class="input-group">
+          <i class="fa-solid fa-id-card input-icon"></i>
+          <input type="text" id="full_name" name="full_name"
+                 placeholder="Enter your full name"
+                 value="{{ request.form.get('full_name', '') }}"
+                 required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="username">Username</label>
+        <div class="input-group">
+          <i class="fa-solid fa-user input-icon"></i>
+          <input type="text" id="username" name="username"
+                 placeholder="Choose a username (min 3 chars)"
+                 value="{{ request.form.get('username', '') }}"
+                 autocomplete="username"
+                 minlength="3" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="input-group">
+          <i class="fa-solid fa-lock input-icon"></i>
+          <input type="password" id="password" name="password"
+                 placeholder="Create a password (min 6 chars)"
+                 autocomplete="new-password"
+                 minlength="6" required />
+          <button type="button" class="toggle-pw" onclick="togglePw('password')">
+            <i class="fa-solid fa-eye" id="eye-password"></i>
+          </button>
+        </div>
+        <!-- Strength bar -->
+        <div class="pw-strength-wrap">
+          <div class="pw-strength-bar" id="pw-strength-bar"></div>
+        </div>
+        <p class="pw-strength-label" id="pw-strength-label"></p>
+      </div>
+
+      <div class="form-group">
+        <label for="confirm_password">Confirm Password</label>
+        <div class="input-group">
+          <i class="fa-solid fa-lock input-icon"></i>
+          <input type="password" id="confirm_password" name="confirm_password"
+                 placeholder="Re-enter your password"
+                 autocomplete="new-password" required />
+          <button type="button" class="toggle-pw" onclick="togglePw('confirm_password')">
+            <i class="fa-solid fa-eye" id="eye-confirm_password"></i>
+          </button>
+        </div>
+        <p class="match-label" id="match-label"></p>
+      </div>
+
+      <button type="submit" class="btn btn-primary full-width auth-submit" id="submit-btn">
+        <i class="fa-solid fa-user-plus"></i> Create Account
+      </button>
+
+    </form>
+
+    <p class="auth-switch">
+      Already have an account?
+      <a href="/login">Sign in here</a>
+    </p>
+  </div>
+
+  <p class="auth-footer">
+    <i class="fa-solid fa-shield-halved"></i>
+    QRShield AI &mdash; Cybersecurity &amp; AI Project
+  </p>
+
+</div>
+
+<script>
+  /* ---------- Password visibility toggle ---------- */
+  function togglePw(id) {
+    const input = document.getElementById(id);
+    const icon  = document.getElementById("eye-" + id);
+    if (input.type === "password") {
+      input.type = "text";
+      icon.classList.replace("fa-eye", "fa-eye-slash");
+    } else {
+      input.type = "password";
+      icon.classList.replace("fa-eye-slash", "fa-eye");
+    }
+  }
+
+  /* ---------- Password strength meter ---------- */
+  const pwInput     = document.getElementById("password");
+  const strengthBar = document.getElementById("pw-strength-bar");
+  const strengthLbl = document.getElementById("pw-strength-label");
+
+  pwInput.addEventListener("input", () => {
+    const val = pwInput.value;
+    let score = 0;
+    if (val.length >= 6)  score++;
+    if (val.length >= 10) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+
+    const levels = [
+      { pct: "0%",   color: "transparent", label: "" },
+      { pct: "25%",  color: "#f85149",     label: "Weak" },
+      { pct: "50%",  color: "#e3b341",     label: "Fair" },
+      { pct: "75%",  color: "#58a6ff",     label: "Good" },
+      { pct: "100%", color: "#3fb950",     label: "Strong" },
+    ];
+    const lvl = levels[Math.min(score, 4)];
+    strengthBar.style.width      = lvl.pct;
+    strengthBar.style.background = lvl.color;
+    strengthLbl.textContent      = lvl.label;
+    strengthLbl.style.color      = lvl.color;
+  });
+
+  /* ---------- Confirm password match ---------- */
+  const confirmInput = document.getElementById("confirm_password");
+  const matchLabel   = document.getElementById("match-label");
+
+  function checkMatch() {
+    if (!confirmInput.value) { matchLabel.textContent = ""; return; }
+    if (pwInput.value === confirmInput.value) {
+      matchLabel.textContent = "✓ Passwords match";
+      matchLabel.style.color = "var(--green)";
+    } else {
+      matchLabel.textContent = "✗ Passwords do not match";
+      matchLabel.style.color = "var(--red)";
+    }
+  }
+
+  pwInput.addEventListener("input", checkMatch);
+  confirmInput.addEventListener("input", checkMatch);
+</script>
+</body>
+</html>

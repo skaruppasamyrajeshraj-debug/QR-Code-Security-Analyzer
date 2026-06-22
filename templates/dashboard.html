@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRShield AI — Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <i class="fa-solid fa-shield-halved"></i>
+    <span>QRShield <span class="ai-badge">AI</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="/"><i class="fa-solid fa-house"></i> Home</a>
+    <a href="/dashboard" class="active"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+    <span class="nav-user">
+      <i class="fa-solid fa-circle-user"></i> {{ session.get('full_name', session.get('username', '')) }}
+    </span>
+    <a href="/logout" class="nav-logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+  </div>
+</nav>
+
+<!-- ===== PAGE HEADER ===== -->
+<div class="page-header">
+  <div class="container">
+    <h1><i class="fa-solid fa-chart-line"></i> Analytics Dashboard</h1>
+    <p>Real-time threat monitoring and scan statistics</p>
+  </div>
+</div>
+
+<main class="container dashboard-main">
+
+  <!-- ===== STAT CARDS ===== -->
+  <div class="stats-grid">
+    <div class="stat-card stat-total">
+      <div class="stat-icon"><i class="fa-solid fa-qrcode"></i></div>
+      <div class="stat-info">
+        <h2>{{ stats.total }}</h2>
+        <p>Total Scanned</p>
+      </div>
+    </div>
+    <div class="stat-card stat-safe">
+      <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+      <div class="stat-info">
+        <h2>{{ stats.safe }}</h2>
+        <p>Safe QR Codes</p>
+      </div>
+    </div>
+    <div class="stat-card stat-malicious">
+      <div class="stat-icon"><i class="fa-solid fa-skull-crossbones"></i></div>
+      <div class="stat-info">
+        <h2>{{ stats.malicious }}</h2>
+        <p>Malicious QR Codes</p>
+      </div>
+    </div>
+    <div class="stat-card stat-highrisk">
+      <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div class="stat-info">
+        <h2>{{ stats.high_risk }}</h2>
+        <p>High-Risk Threats</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CHARTS ROW ===== -->
+  <div class="charts-row">
+
+    <!-- Pie Chart -->
+    <div class="card chart-card">
+      <h3 class="chart-title"><i class="fa-solid fa-circle-half-stroke"></i> Safe vs Malicious</h3>
+      <div class="chart-container">
+        <canvas id="pieChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Bar Chart -->
+    <div class="card chart-card">
+      <h3 class="chart-title"><i class="fa-solid fa-bar-chart"></i> Threat Categories</h3>
+      <div class="chart-container">
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Line Chart -->
+  <div class="card chart-card chart-wide">
+    <h3 class="chart-title"><i class="fa-solid fa-chart-line"></i> Daily Detection Statistics (Last 7 Days)</h3>
+    <div class="chart-container-wide">
+      <canvas id="lineChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ===== RECENT SCANS ===== -->
+  <div class="card">
+    <div class="section-header">
+      <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Scan History</h3>
+      <form action="/clear_history" method="post" onsubmit="return confirm('Clear all scan history?')">
+        <button type="submit" class="btn btn-sm btn-danger">
+          <i class="fa-solid fa-trash"></i> Clear History
+        </button>
+      </form>
+    </div>
+
+    {% if history %}
+    <div class="table-wrap">
+      <table class="scan-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>URL</th>
+            <th>Prediction</th>
+            <th>Threat Level</th>
+            <th>Confidence</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in history %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td class="url-cell">
+              <span title="{{ item.url }}">{{ item.url[:60] }}{% if item.url|length > 60 %}…{% endif %}</span>
+            </td>
+            <td>
+              <span class="tag {% if item.prediction == 'SAFE WEBSITE' %}tag-safe{% else %}tag-malicious{% endif %}">
+                {% if item.prediction == 'SAFE WEBSITE' %}
+                  <i class="fa-solid fa-check"></i> Safe
+                {% else %}
+                  <i class="fa-solid fa-xmark"></i> Malicious
+                {% endif %}
+              </span>
+            </td>
+            <td>
+              <span class="threat-pill threat-{{ item.threat_level | lower }}">
+                {{ item.threat_level }}
+              </span>
+            </td>
+            <td>{{ item.confidence }}%</td>
+            <td class="ts-cell">{{ item.timestamp }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <i class="fa-solid fa-inbox"></i>
+      <p>No scans yet. Go to the <a href="/">Home</a> page and scan a QR code!</p>
+    </div>
+    {% endif %}
+  </div>
+
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+  <p>
+    <i class="fa-solid fa-shield-halved"></i>
+    QRShield AI &mdash; Cybersecurity &amp; Artificial Intelligence Project
+  </p>
+</footer>
+
+<!-- Chart data injected from Flask -->
+<script>
+  const STATS = {
+    safe:       {{ stats.safe }},
+    malicious:  {{ stats.malicious }},
+    categories: {{ stats.categories | tojson }},
+    dailyLabels:   {{ stats.daily_labels | tojson }},
+    dailySafe:     {{ stats.daily_safe | tojson }},
+    dailyMalicious:{{ stats.daily_malicious | tojson }},
+  };
+</script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRShield AI — Intelligent Malicious QR Code Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <i class="fa-solid fa-shield-halved"></i>
+    <span>QRShield <span class="ai-badge">AI</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="active"><i class="fa-solid fa-house"></i> Home</a>
+    <a href="/dashboard"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+    <span class="nav-user">
+      <i class="fa-solid fa-circle-user"></i> {{ session.get('full_name', session.get('username', '')) }}
+    </span>
+    <a href="/logout" class="nav-logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+  </div>
+</nav>
+
+<!-- ===== HERO ===== -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="hero-icon"><i class="fa-solid fa-shield-halved"></i></div>
+    <h1>QRShield <span class="accent">AI</span></h1>
+    <p class="hero-subtitle">Intelligent Malicious QR Code Detection System</p>
+    <p class="hero-desc">
+      Upload a QR code or paste a URL — our Random Forest AI model instantly
+      classifies it as <strong>Safe</strong> or <strong>Malicious</strong>.
+    </p>
+  </div>
+</header>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="container">
+
+  <!-- Scan Tabs -->
+  <div class="card scan-card">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="qr">
+        <i class="fa-solid fa-qrcode"></i> Scan QR Code
+      </button>
+      <button class="tab-btn" data-tab="url">
+        <i class="fa-solid fa-link"></i> Check URL
+      </button>
+    </div>
+
+    <!-- QR Upload Tab -->
+    <div class="tab-content active" id="tab-qr">
+      <form id="qr-form" enctype="multipart/form-data">
+        <div class="drop-zone" id="drop-zone">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <p>Drag &amp; drop your QR code here</p>
+          <p class="small">or</p>
+          <label class="btn btn-outline" for="qr_image">Browse File</label>
+          <input type="file" id="qr_image" name="qr_image"
+                 accept=".png,.jpg,.jpeg,.gif,.bmp,.webp" hidden />
+          <p class="small muted" id="file-name">No file selected</p>
+        </div>
+
+        <!-- Preview -->
+        <div id="preview-wrapper" class="preview-wrapper hidden">
+          <img id="preview-img" src="" alt="QR preview" />
+        </div>
+
+        <button type="submit" class="btn btn-primary full-width" id="scan-btn">
+          <i class="fa-solid fa-magnifying-glass"></i> Scan QR Code
+        </button>
+      </form>
+    </div>
+
+    <!-- URL Tab -->
+    <div class="tab-content" id="tab-url">
+      <div class="url-form">
+        <div class="input-group">
+          <i class="fa-solid fa-link input-icon"></i>
+          <input type="url" id="url-input" placeholder="https://example.com" />
+        </div>
+        <button class="btn btn-primary full-width" id="url-scan-btn">
+          <i class="fa-solid fa-magnifying-glass"></i> Analyse URL
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading spinner -->
+  <div id="loading" class="loading hidden">
+    <div class="spinner"></div>
+    <p>Analysing threat...</p>
+  </div>
+
+  <!-- Result Card -->
+  <div id="result-card" class="card result-card hidden">
+    <div id="result-icon" class="result-icon"></div>
+    <h2 id="result-title"></h2>
+
+    <div class="result-url">
+      <i class="fa-solid fa-link"></i>
+      <span id="result-url"></span>
+    </div>
+
+    <div class="badges-row">
+      <span class="badge" id="threat-badge"></span>
+      <span class="badge badge-conf" id="confidence-badge"></span>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-item">
+        <span class="info-label">Prediction</span>
+        <span class="info-value" id="info-prediction"></span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Threat Level</span>
+        <span class="info-value" id="info-threat"></span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Confidence</span>
+        <span class="info-value" id="info-confidence"></span>
+      </div>
+      <div class="info-item" id="info-category-item">
+        <span class="info-label">Category</span>
+        <span class="info-value" id="info-category"></span>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Confidence Score</span>
+        <span id="progress-pct"></span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error Card -->
+  <div id="error-card" class="card error-card hidden">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <p id="error-msg"></p>
+  </div>
+
+  <!-- Feature cards -->
+  <section class="features-grid">
+    <div class="feature-card">
+      <i class="fa-solid fa-robot"></i>
+      <h3>AI-Powered Detection</h3>
+      <p>Random Forest classifier trained on phishing website features.</p>
+    </div>
+    <div class="feature-card">
+      <i class="fa-solid fa-bolt"></i>
+      <h3>Real-Time Analysis</h3>
+      <p>Instant threat prediction with confidence scoring.</p>
+    </div>
+    <div class="feature-card">
+      <i class="fa-solid fa-chart-pie"></i>
+      <h3>Analytics Dashboard</h3>
+      <p>Visual charts and statistics for all scanned codes.</p>
+    </div>
+    <div class="feature-card">
+      <i class="fa-solid fa-lock"></i>
+      <h3>Multi-Threat Detection</h3>
+      <p>Identifies Phishing, Malware, Spam and Suspicious URLs.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+  <p>
+    <i class="fa-solid fa-shield-halved"></i>
+    QRShield AI &mdash; Cybersecurity &amp; Artificial Intelligence Project
+  </p>
+</footer>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
